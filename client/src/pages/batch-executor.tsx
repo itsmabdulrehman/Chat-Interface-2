@@ -42,6 +42,45 @@ function parseAndFormatContent(content: string): { formatted: string; isJson: bo
   }
 }
 
+function formatExpectedOutput(content: string): { displayText: string; widgetType?: string; widgetData?: unknown } {
+  if (!content || typeof content !== "string") {
+    return { displayText: content || "" };
+  }
+  
+  try {
+    const parsed = JSON.parse(content);
+    
+    if (parsed.response && typeof parsed.response === "string") {
+      let response = parsed.response;
+      
+      response = response.replace(/<answer>|<\/answer>/g, "").trim();
+      
+      const jsonMatch = response.match(/```json\s*([\s\S]*?)\s*```/);
+      if (jsonMatch) {
+        try {
+          const widgetJson = JSON.parse(jsonMatch[1]);
+          if (widgetJson.type) {
+            return {
+              displayText: JSON.stringify(widgetJson, null, 2),
+              widgetType: widgetJson.type,
+              widgetData: widgetJson
+            };
+          }
+          return { displayText: JSON.stringify(widgetJson, null, 2) };
+        } catch {
+          return { displayText: jsonMatch[1] };
+        }
+      }
+      
+      return { displayText: response };
+    }
+    
+    return { displayText: JSON.stringify(parsed, null, 2) };
+  } catch {
+    return { displayText: content };
+  }
+}
+
 function extractWidgetInfo(jsonStr: string): { type: string; contentSummary: string } | null {
   try {
     const parsed = JSON.parse(jsonStr);
@@ -546,16 +585,26 @@ export default function BatchExecutorPage() {
                           </div>
                         </div>
 
-                        {result.EXPECTED_OUTPUT && (
-                          <div>
-                            <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                              Expected Output
-                            </label>
-                            <div className="mt-1 bg-muted/30 rounded-md p-3 text-sm whitespace-pre-wrap font-mono text-xs overflow-x-auto">
-                              {result.EXPECTED_OUTPUT}
+                        {result.EXPECTED_OUTPUT && (() => {
+                          const formatted = formatExpectedOutput(result.EXPECTED_OUTPUT);
+                          return (
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                                  Expected Output
+                                </label>
+                                {formatted.widgetType && (
+                                  <Badge variant="secondary" className="text-xs">
+                                    {formatted.widgetType}
+                                  </Badge>
+                                )}
+                              </div>
+                              <div className="mt-1 bg-muted/30 rounded-md p-3 text-sm whitespace-pre-wrap font-mono text-xs overflow-x-auto max-h-48 overflow-y-auto">
+                                {formatted.displayText}
+                              </div>
                             </div>
-                          </div>
-                        )}
+                          );
+                        })()}
 
                         {evaluation && (
                           <>
