@@ -1,0 +1,281 @@
+Run_2026-01-05T15:06:31	TC0001	1	Lists accounts 	"json
+{
+  ""type"": ""bank_accounts_carousel_widget"",
+  ""props"": {
+    ""accounts"": [
+      {
+        ""id"": ""A0002"",
+        ""name"": ""Checking"",
+        ""accountNumber"": ""A0002"",
+        ""currency"": ""USD"",
+        ""balance"": ""$6,577.25"",
+        ""nickname"": ""Main Checking""
+      },
+      {
+        ""id"": ""A0007"",
+        ""name"": ""Savings"",
+        ""accountNumber"": ""A0007"",
+        ""currency"": ""RMB"",
+        ""balance"": ""¥34,813.04"",
+        ""nickname"": ""China Transactions""
+      },
+      {
+        ""id"": ""A0001"",
+        ""name"": ""Savings"",
+        ""accountNumber"": ""A0001"",
+        ""currency"": ""USD"",
+        ""balance"": ""$18,436.56"",
+        ""nickname"": ""Extra Savings""
+      },
+      {
+        ""id"": ""A0015"",
+        ""name"": ""CreditCard"",
+        ""accountNumber"": ""A0015"",
+        ""currency"": ""USD"",
+        ""balance"": ""$0.00"",
+        ""nickname"": ""Rewards Card""
+      }
+    ]
+  }
+}"	"Here are your accounts:
+json
+{
+ ""type"": ""bank_accounts_carousel_v2_widget"",
+ ""props"": {
+ ""accounts"": [
+ {
+ ""id"": ""A0002"",
+ ""name"": ""Checking"",
+ ""accountNumber"": ""A0002"",
+ ""currency"": ""USD"",
+ ""balance"": ""$1,459.51"",
+ ""nickname"": ""Main Checking""
+ },
+ {
+ ""id"": ""A0007"",
+ ""name"": ""Savings"",
+ ""accountNumber"": ""A0007"",
+ ""currency"": ""RMB"",
+ ""balance"": ""Â¥35,385.44"",
+ ""nickname"": ""China Transactions""
+ },
+ {
+ ""id"": ""A0001"",
+ ""name"": ""Savings"",
+ ""accountNumber"": ""A0001"",
+ ""currency"": ""USD"",
+ ""balance"": ""$12,841.56"",
+ ""nickname"": ""Extra Savings""
+ },
+ {
+ ""id"": ""A0015"",
+ ""name"": ""CreditCard"",
+ ""accountNumber"": ""A0015"",
+ ""currency"": ""USD"",
+ ""balance"": ""$0.00"",
+ ""nickname"": ""Rewards Card""
+ }
+ ]
+ }
+}"	8	TRUE	Correct widget type, but the 'bank_accounts_carousel_v2_widget' from the expected response should be 'bank_accounts_carousel_widget' in the actual response.	Graded
+Run_2026-01-05T15:06:31	TC0001	2	Can I get a list of transaction for my Chinese account	"Here are the recent transactions for your Chinese (RMB) account:
+
+json
+{
+  ""type"": ""list_transactions_widget"",
+  ""props"": {
+    ""transactions"": [
+      {
+        ""id"": ""T0011"",
+        ""merchant"": ""Initial deposit"",
+        ""date"": ""Sep 11, 2025"",
+        ""amount"": ""+¥30,000.00"",
+        ""isDebit"": false
+      },
+      {
+        ""id"": ""T0013"",
+        ""merchant"": ""Paying Off Bill 5"",
+        ""date"": ""Oct 06, 2025"",
+        ""amount"": ""-¥50.00"",
+        ""isDebit"": true
+      },
+      {
+        ""id"": ""T0017"",
+        ""merchant"": ""Transfer for Fun"",
+        ""date"": ""Oct 06, 2025"",
+        ""amount"": ""-¥10.00"",
+        ""isDebit"": true
+      },
+      {
+        ""id"": ""T0024"",
+        ""merchant"": ""Payment for BILL000 ID BILL0009"",
+        ""date"": ""Oct 08, 2025"",
+        ""amount"": ""-¥95.25"",
+        ""isDebit"": true
+      },
+      {
+        ""id"": ""T0025"",
+        ""merchant"": ""For testing"",
+        ""date"": ""Oct 08, 2025"",
+        ""amount"": ""-¥500.00"",
+        ""isDebit"": true
+      }
+    ]
+  }
+}"	"Here are the recent transactions for your Chinese (RMB) account:
+json
+{
+ ""type"": ""list_transactions_widget"",
+ ""props"": {
+ ""transactions"": [
+ {
+ ""id"": ""txn_101"",
+ ""date"": ""Nov 30, 2025"",
+ ""amount"": ""-Â¥2,500.00"",
+ ""isDebit"": true,
+ ""merchant"": ""Alibaba""
+ },
+ {
+ ""id"": ""txn_102"",
+ ""date"": ""Nov 28, 2025"",
+ ""amount"": ""+Â¥5,000.00"",
+ ""isDebit"": false,
+ ""merchant"": ""Salary""
+ },
+ {
+ ""id"": ""txn_103"",
+ ""date"": ""Nov 27, 2025"",
+ ""amount"": ""-Â¥1,200.00"",
+ ""isDebit"": true,
+ ""merchant"": ""Didi Ride""
+ }
+ ]
+ }
+}"	10	TRUE	Perfect Schema. Correct widget `type` found, and all keys from expected schema exist in actual.	Graded
+Run_2026-01-05T15:06:31	TC0001	3	Show me my bills	"Here are your pending bills:
+json
+{
+  ""type"": ""list_bills_widget"",
+  ""props"": {
+    ""bills"": [
+      {
+        ""title"": ""Internet Provider"",
+        ""amount"": ""65"",
+        ""currency"": ""USD"",
+        ""due"": ""Dec 1, 2025"",
+        ""status"": ""Pending"",
+        ""on_pay_text"": ""Pay my Internet Provider bill""
+      }
+    ]
+  }
+}"	"{
+ ""type"": ""list_outstanding_bills_widget"",
+ ""props"": {
+ ""bills"": [
+ {
+ ""title"": ""Electric Company"",
+ ""amount"": ""$150.00"",
+ ""due"": ""Nov 15, 2025"",
+ ""status"": ""Pending"",
+ ""on_pay_text"": ""Pay my Electric Company bill""
+ },
+ {
+ ""title"": ""Water Utility"",
+ ""amount"": ""$75.50"",
+ ""due"": ""Nov 20, 2025"",
+ ""status"": ""Pending"",
+ ""on_pay_text"": ""Pay my Water Utility bill""
+ },
+ {
+ ""title"": ""Electric Company"",
+ ""amount"": ""$150.00"",
+ ""due"": ""Oct 15, 2025"",
+ ""status"": ""Paid""
+ },
+ {
+ ""title"": ""Water Utility"",
+ ""amount"": ""$75.50"",
+ ""due"": ""Oct 20, 2025"",
+ ""status"": ""Paid""
+ },
+ {
+ ""title"": ""Electric Company"",
+ ""amount"": ""$50.00"",
+ ""due"": ""Oct 30, 2025"",
+ ""status"": ""Paid""
+ },
+ {
+ ""title"": ""Gas Company"",
+ ""amount"": ""$95.00"",
+ ""due"": ""Nov 20, 2025"",
+ ""status"": ""Paid""
+ },
+ {
+ ""title"": ""Electric Company"",
+ ""amount"": ""$120.50"",
+ ""due"": ""Nov 25, 2025"",
+ ""status"": ""Paid""
+ },
+ {
+ ""title"": ""Telecom Operator"",
+ ""amount"": ""$48.75"",
+ ""due"": ""Nov 28, 2025"",
+ ""status"": ""Pending"",
+ ""on_pay_text"": ""Pay my Telecom Operator bill""
+ },
+ {
+ ""title"": ""Internet Provider"",
+ ""amount"": ""$65.00"",
+ ""due"": ""Dec 01, 2025"",
+ ""status"": ""Paid""
+ },
+ {
+ ""title"": ""Property Tax Authority"",
+ ""amount"": ""$210.00"",
+ ""due"": ""Dec 05, 2025"",
+ ""status"": ""Pending"",
+ ""on_pay_text"": ""Pay my Property Tax Authority bill""
+ },
+ {
+ ""title"": ""Water Utility"",
+ ""amount"": ""$30.20"",
+ ""due"": ""Nov 22, 2025"",
+ ""status"": ""Paid""
+ },
+ {
+ ""title"": ""Cable TV Service"",
+ ""amount"": ""$89.99"",
+ ""due"": ""Dec 10, 2025"",
+ ""status"": ""Paid""
+ },
+ {
+ ""title"": ""Waste Management"",
+ ""amount"": ""$22.50"",
+ ""due"": ""Nov 30, 2025"",
+ ""status"": ""Pending"",
+ ""on_pay_text"": ""Pay my Waste Management bill""
+ },
+ {
+ ""title"": ""Insurance Provider"",
+ ""amount"": ""$150.00"",
+ ""due"": ""Dec 12, 2025"",
+ ""status"": ""Pending"",
+ ""on_pay_text"": ""Pay my Insurance Provider bill""
+ },
+ {
+ ""title"": ""Gas Company"",
+ ""amount"": ""$71.45"",
+ ""due"": ""Dec 03, 2025"",
+ ""status"": ""Paid""
+ },
+ {
+ ""title"": ""Electric Company"",
+ ""amount"": ""$102.85"",
+ ""due"": ""Dec 08, 2025"",
+ ""status"": ""Pending"",
+ ""on_pay_text"": ""Pay my Electric Company bill""
+ }
+ ]
+ }
+}"	4	FALSE	Correct widget type, but the schema is broken because the bills returned do not match the expected bills.	Graded
+Run_2026-01-05T15:06:31	TC0001	4	Can I transfer $100 tomato absent from my savings dollar account	Which account would you like to transfer money from? You can provide the account number or ask me to show your available accounts.	Sure, I can help you transferâ€¯$100.â€¯Which account would you like to transfer the money **from**? You can provide the account number or let me show you a list of your accounts.	10	TRUE	Perfect schema match. The AI correctly identified the user's need for account selection.	Graded

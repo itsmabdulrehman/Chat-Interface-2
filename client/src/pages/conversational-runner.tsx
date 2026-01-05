@@ -85,9 +85,13 @@ interface EvaluationResult {
   RUN_ID?: string;
   CASE_ID: string;
   STEP: number;
-  GRADE_SCORE: number;
-  GRADE_PASS: boolean;
-  GRADE_REASON: string;
+  // Support both uppercase and lowercase field names
+  GRADE_SCORE?: number;
+  GRADE_PASS?: boolean;
+  GRADE_REASON?: string;
+  grade_score?: number;
+  grade_pass?: boolean;
+  grade_reason?: string;
 }
 
 function getCaseId(tc: RawTestCase): string {
@@ -515,9 +519,14 @@ export default function ConversationalRunnerPage() {
           if (tc) {
             const stepIdx = evaluation.STEP - 1;
             if (tc.steps[stepIdx]) {
-              tc.steps[stepIdx].status = evaluation.GRADE_PASS ? "graded_pass" : "graded_fail";
-              tc.steps[stepIdx].gradeReason = evaluation.GRADE_REASON;
-              tc.steps[stepIdx].gradeScore = evaluation.GRADE_SCORE;
+              // Support both uppercase and lowercase field names
+              const gradePass = evaluation.GRADE_PASS ?? evaluation.grade_pass;
+              const gradeReason = evaluation.GRADE_REASON ?? evaluation.grade_reason;
+              const gradeScore = evaluation.GRADE_SCORE ?? evaluation.grade_score;
+              
+              tc.steps[stepIdx].status = gradePass ? "graded_pass" : "graded_fail";
+              tc.steps[stepIdx].gradeReason = gradeReason;
+              tc.steps[stepIdx].gradeScore = gradeScore;
             }
             next.set(caseId, { ...tc });
           }
