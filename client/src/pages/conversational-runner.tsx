@@ -72,11 +72,13 @@ interface TestCasesResponse {
 }
 
 interface RunResult {
-  TEST_RUN_ID: string;
-  TESTCASE_NUMBER: string;
+  RUN_ID: string;
+  CASE_ID: string;
   STEP?: number;
-  TEST_RESPONSE: string;
+  ACTUAL_OUTPUT: string;
   EXPECTED_OUTPUT?: string;
+  USER_QUERY?: string;
+  STATUS?: string;
 }
 
 interface EvaluationResult {
@@ -468,19 +470,19 @@ export default function ConversationalRunnerPage() {
       return response.json();
     },
     onSuccess: (data: RunResult[]) => {
-      if (data.length > 0 && data[0].TEST_RUN_ID) {
-        setCurrentRunId(data[0].TEST_RUN_ID);
+      if (data.length > 0 && data[0].RUN_ID) {
+        setCurrentRunId(data[0].RUN_ID);
       }
       
       setTestCases(prev => {
         const next = new Map(prev);
         for (const result of data) {
-          const caseId = result.TESTCASE_NUMBER;
+          const caseId = result.CASE_ID;
           const tc = next.get(caseId);
           if (tc) {
             const stepIdx = result.STEP !== undefined ? result.STEP - 1 : 0;
             if (tc.steps[stepIdx]) {
-              tc.steps[stepIdx].actualOutput = result.TEST_RESPONSE;
+              tc.steps[stepIdx].actualOutput = result.ACTUAL_OUTPUT;
               tc.steps[stepIdx].status = "pending";
             }
             next.set(caseId, { ...tc, status: "complete" });
