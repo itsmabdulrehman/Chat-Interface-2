@@ -1,0 +1,214 @@
+Here is a very detailed, step-by-step plan you can give directly to the Replit Agent (or any developer) to build this feature. It breaks the work down into logical phases to ensure safety and stability.
+
+---
+
+# **Plan: Build the "Conversational Runner" Module**
+
+**Objective:** Create a new testing interface for multi-turn AI conversations (`/conversational-runner`) without modifying or breaking the existing "Chat" or "Legacy Batch" pages.
+
+### **Phase 1: Foundation & Routing**
+
+*Goal: Create the empty shell for the new feature and link it in the navigation.*
+
+1. **Create Route:**
+* Create a new page file: `src/pages/conversational-runner.tsx` (or `app/conversational-runner/page.tsx` depending on your Next.js router).
+* Add a simple placeholder text: "Conversational Runner - Under Construction".
+
+
+2. **Update Sidebar:**
+* Open `src/components/Sidebar.tsx` (or wherever your navigation lives).
+* Add a new navigation item:
+* **Label:** "Conversation Suite"
+* **Icon:** Use `LucideMessageSquaredashed` or similar flow-based icon.
+* **Link:** Points to `/conversational-runner`.
+
+
+* **Verify:** Ensure clicking the icon navigates to the new page and the existing Flask icon still goes to the old batch page.
+
+
+
+---
+
+### **Phase 2: Data Modeling & State Management**
+
+*Goal: Design the data structure to handle "Conversational Traces" instead of flat rows.*
+
+1. **Define Types:**
+Create `src/types/conversational.ts`:
+```typescript
+export interface TestStep {
+  caseId: string;
+  stepNumber: number;
+  userQuery: string;
+  expectedOutput: string; // JSON string or text
+  actualOutput?: string;  // Undefined until run
+  status: 'pending' | 'running' | 'graded_pass' | 'graded_fail';
+  gradeReason?: string;
+  rowNumber: number; // For API updates
+}
+
+export interface TestCase {
+  id: string; // e.g., "TC0025"
+  description?: string; // Derived from first step or summary
+  steps: TestStep[];
+  isSelected: boolean;
+  status: 'idle' | 'running' | 'complete';
+}
+
+```
+
+
+2. **Create Store (Zustand/Context):**
+* Create `src/store/conversationStore.ts`.
+* **State:**
+* `rawCases`: Map<string, TestCase>
+* `isFetching`: boolean
+* `isRunning`: boolean
+
+
+* **Actions:**
+* `setCases(flatRows)`: Accepts the flat CSV/JSON from the sheet, groups them by `CASE_ID`, sorts by `STEP`, and stores them.
+* `updateStep(rowNumber, data)`: Updates a specific step with results (used when n8n returns data).
+* `toggleSelection(caseId)`: Selects/Deselects a case for running.
+
+
+
+
+
+---
+
+### **Phase 3: The "Selector Panel" (Top Half)**
+
+*Goal: Build the interface to fetch test cases from the sheet and select which ones to run.*
+
+1. **Fetch Logic:**
+* Implement a function `fetchTestCases()` that calls the **Runner Webhook** with a "fetch-only" flag (or reuse your existing sheet-reading logic if you have a direct API).
+* *Alternative:* If you only have the "Run" webhook, creating a purely "Fetch" action might require a small n8n tweak. For now, assume we trigger the run directly or have a "Load" endpoint.
+
+
+2. **UI Components:**
+* **Header Bar:** Title "Conversation Suite".
+* **Action Bar:**
+* Button: "Load Cases" (Reloads from Sheet).
+* Filter Input: "Search Case ID...".
+* Button: "Select All".
+
+
+* **Grid/List View:**
+* Render a list of `TestCaseItem` components.
+* Each item shows: Checkbox + Case ID + Badge ("X Steps").
+
+
+
+
+
+---
+
+### **Phase 4: The "Trace View" (Bottom Half)**
+
+*Goal: Visualize the conversation flow using the "Card & Timeline" design.*
+
+1. **Card Component (`TraceCard.tsx`):**
+* **Props:** `TestCase` object.
+* **Header:**
+* Left: Case ID.
+* Right: **Health Bar** (Segmented progress bar).
+* Interaction: Click header to toggle expand/collapse.
+
+
+* **Body (The Timeline):**
+* Map through `steps` array.
+* Render `StepRow` component for each.
+
+
+
+
+2. **Step Row Component (`StepRow.tsx`):**
+* **Layout:** Vertical border on the left (timeline look).
+* **Content:**
+* **User Bubble:** Small gray text: `User: "Show my bills"`
+* **Bot Bubble:**
+* If `actualOutput` exists, render it.
+* **Crucial:** Use a `WidgetPreview` component. If the output is a JSON widget string, render a simplified badge (e.g., `[Widget: Accounts]`) or a pretty-printed JSON block.
+
+
+
+
+* **Status Indicator:** Green Check / Red X / Gray Dot next to the step.
+
+
+3. **Diff View (Conditional):**
+* If `status === 'graded_fail'`, render a red box below the step.
+* **Left:** Expected Output (Green text).
+* **Right:** Actual Output (Red text).
+* **Footer:** `gradeReason` text.
+
+
+
+---
+
+### **Phase 5: Integration & Execution**
+
+*Goal: Wire up the buttons to the actual n8n Webhooks.*
+
+1. **Run Handler:**
+* **Button:** "Run Selected Cases" (in Top Bar).
+* **Logic:**
+* Filter `store.cases` for `isSelected === true`.
+* Extract `CASE_ID`s.
+* **API Call:** POST to `https://n8n.dev01.modelmatrix.ai/webhook/d4d656ad-164a-429f-a452-2076f3a88849`.
+* **Payload:** `{ "specific_ids": ["TC0025", "TC0026"] }`.
+
+
+* **Response Handling:**
+* The webhook returns the *results* (the traces).
+* Iterate through the response rows.
+* Call `store.updateStep()` to match the returned `rowNumber` or `CASE_ID + STEP` and populate `actualOutput`.
+
+
+
+
+2. **Evaluate Handler:**
+* **Button:** "Evaluate All" (Global) or "Grade" (On Card).
+* **Logic:**
+* **API Call:** POST to `https://n8n.dev01.modelmatrix.ai/webhook/fbbdcbc4-c4b6-4bb6-a5f5-8bc8cf8e5a33`.
+* **Payload:** `{ "run_id": currentRunId }`.
+
+
+* **Response Handling:**
+* The webhook returns the *grades*.
+* Update state: Set `status` to `graded_pass` / `graded_fail` and populate `gradeReason`.
+
+
+
+
+
+---
+
+### **Phase 6: Polish & Widget Support**
+
+*Goal: Make the JSON outputs readable.*
+
+1. **Widget Detector:**
+* Create a utility `detectWidgetType(jsonString)`.
+* It should parse the JSON and return the `type` field (e.g., `bank_accounts_carousel`).
+
+
+2. **Visualizer Component:**
+* In `StepRow`, pass the output to `<WidgetVisualizer />`.
+* **Logic:**
+* If valid JSON + Known Type -> Render a colored Badge (e.g., Blue Badge for "Accounts", Purple for "Bills").
+* On Hover/Click -> Show the full raw JSON in a tooltip or modal.
+* If Plain Text -> Just render text.
+
+
+
+
+
+---
+
+### **Dependencies to Check**
+
+* Ensure `axios` or `fetch` is set up.
+* Ensure a state library (Zustand/Redux) or Context is available.
+* Ensure an icon library (Lucide/Heroicons) is installed.
