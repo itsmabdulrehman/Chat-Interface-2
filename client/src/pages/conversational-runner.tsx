@@ -276,9 +276,14 @@ function StepRow({ step, isLast }: { step: TestStep; isLast: boolean }) {
           </div>
         )}
         
-        {step.status === "graded_pass" && step.gradeScore !== undefined && (
-          <div className="text-xs text-green-600 dark:text-green-400">
-            Score: {step.gradeScore}/10
+        {step.status === "graded_pass" && (
+          <div className="bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800 rounded-md p-3 space-y-2">
+            {step.gradeReason && (
+              <p className="text-xs text-green-700 dark:text-green-300">{step.gradeReason}</p>
+            )}
+            {step.gradeScore !== undefined && (
+              <p className="text-xs text-green-600 dark:text-green-400 font-medium">Score: {step.gradeScore}/10</p>
+            )}
           </div>
         )}
       </div>
