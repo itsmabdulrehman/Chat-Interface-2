@@ -240,14 +240,15 @@ export async function registerRoutes(
 
   app.post("/api/conversation-runner", async (req, res) => {
     try {
-      const { case_ids, model } = req.body;
+      const { specific_ids, model, limit } = req.body;
 
-      if (!case_ids || !Array.isArray(case_ids) || case_ids.length === 0) {
-        return res.status(400).json({ error: "case_ids array is required" });
+      if (!specific_ids || !Array.isArray(specific_ids) || specific_ids.length === 0) {
+        return res.status(400).json({ error: "specific_ids array is required" });
       }
 
       const payload = {
-        case_ids,
+        specific_ids,
+        limit: limit || specific_ids.length,
         model: model || "qwen/qwen3-32b",
       };
 

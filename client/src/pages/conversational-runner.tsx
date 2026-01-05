@@ -459,7 +459,8 @@ export default function ConversationalRunnerPage() {
       }
 
       const payload = {
-        case_ids: selectedIds,
+        specific_ids: selectedIds,
+        limit: selectedIds.length,
         model: selectedModel,
       };
 
