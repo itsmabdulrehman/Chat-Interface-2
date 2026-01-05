@@ -13,7 +13,7 @@ import { AppSidebar } from "@/components/app-sidebar";
 import { PromptEditor } from "@/components/prompt-editor";
 import type { ChatMessage, ChatSession } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
-import { Brain, Bot, FlaskConical } from "lucide-react";
+import { Brain, Bot, FlaskConical, MessageSquare } from "lucide-react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -462,6 +462,16 @@ export default function ChatPage() {
                   </Link>
                 </TooltipTrigger>
                 <TooltipContent>Batch Executor</TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Link href="/conversational">
+                    <Button variant="ghost" size="icon" data-testid="button-conversation-suite">
+                      <MessageSquare className="h-4 w-4" />
+                    </Button>
+                  </Link>
+                </TooltipTrigger>
+                <TooltipContent>Conversation Suite</TooltipContent>
               </Tooltip>
               <ThemeToggle />
             </div>

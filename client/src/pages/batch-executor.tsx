@@ -22,7 +22,8 @@ import {
   AlertCircle,
   ArrowLeft,
   FlaskConical,
-  RefreshCw
+  RefreshCw,
+  MessageSquare
 } from "lucide-react";
 import { Link } from "wouter";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -309,7 +310,14 @@ export default function BatchExecutorPage() {
             <h1 className="font-semibold text-lg">Batch Executor</h1>
           </div>
         </div>
-        <ThemeToggle />
+        <div className="flex items-center gap-2">
+          <Link href="/conversational">
+            <Button variant="ghost" size="icon" data-testid="button-conversation-suite">
+              <MessageSquare className="h-4 w-4" />
+            </Button>
+          </Link>
+          <ThemeToggle />
+        </div>
       </header>
 
       <div className="flex-1 overflow-hidden p-4 flex flex-col gap-4">
