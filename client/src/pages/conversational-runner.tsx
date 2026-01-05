@@ -82,14 +82,12 @@ interface RunResult {
 }
 
 interface EvaluationResult {
-  grade_score: number;
-  grade_pass: boolean;
-  grade_reason: string;
-  testcase_number?: string;
-  CASE_ID?: string;
-  step?: number;
-  STEP?: number;
-  row_number: number;
+  RUN_ID?: string;
+  CASE_ID: string;
+  STEP: number;
+  GRADE_SCORE: number;
+  GRADE_PASS: boolean;
+  GRADE_REASON: string;
 }
 
 function getCaseId(tc: RawTestCase): string {
@@ -507,33 +505,16 @@ export default function ConversationalRunnerPage() {
       setTestCases(prev => {
         const next = new Map(prev);
         for (const evaluation of data) {
-          const caseId = evaluation.testcase_number || evaluation.CASE_ID;
-          const stepNum = evaluation.step ?? evaluation.STEP;
-          
-          if (caseId) {
-            const tc = next.get(caseId);
-            if (tc) {
-              const stepIdx = stepNum !== undefined ? stepNum - 1 : 0;
-              if (tc.steps[stepIdx]) {
-                tc.steps[stepIdx].status = evaluation.grade_pass ? "graded_pass" : "graded_fail";
-                tc.steps[stepIdx].gradeReason = evaluation.grade_reason;
-                tc.steps[stepIdx].gradeScore = evaluation.grade_score;
-              }
-              next.set(caseId, { ...tc });
+          const caseId = evaluation.CASE_ID;
+          const tc = next.get(caseId);
+          if (tc) {
+            const stepIdx = evaluation.STEP - 1;
+            if (tc.steps[stepIdx]) {
+              tc.steps[stepIdx].status = evaluation.GRADE_PASS ? "graded_pass" : "graded_fail";
+              tc.steps[stepIdx].gradeReason = evaluation.GRADE_REASON;
+              tc.steps[stepIdx].gradeScore = evaluation.GRADE_SCORE;
             }
-          } else if (evaluation.row_number !== undefined) {
-            const entries = Array.from(next.entries());
-            for (const [id, tc] of entries) {
-              for (const step of tc.steps) {
-                if (step.rowNumber === evaluation.row_number) {
-                  step.status = evaluation.grade_pass ? "graded_pass" : "graded_fail";
-                  step.gradeReason = evaluation.grade_reason;
-                  step.gradeScore = evaluation.grade_score;
-                  next.set(id, { ...tc });
-                  break;
-                }
-              }
-            }
+            next.set(caseId, { ...tc });
           }
         }
         return next;
