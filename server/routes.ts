@@ -307,6 +307,8 @@ export async function registerRoutes(
         const id =
           tc["TESTCASE_NUMBER"] ||
           tc["testcase_number"] ||
+          tc["CASE_ID"] ||
+          tc["case_id"] ||
           tc["ID"] ||
           tc["id"] ||
           tc["MTX_SESSION_ID"];
