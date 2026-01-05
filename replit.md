@@ -96,7 +96,7 @@ Starts Express server on port 5000 with Vite dev server for frontend.
 ## Batch Executor
 The Batch Executor page (`/batch`) allows running multiple test cases from a Google Sheet:
 - **Google Sheet**: https://docs.google.com/spreadsheets/d/1GXhMptDgVeen6gqn3rhulLa-0wSwXFVwwEBfNWoxxXU
-- **Sheet Name**: MTX_TESTCASES
+- **Sheet Name**: MTX_TEST_CASES (default for Batch Executor)
 - **Features**:
   - Browse and select test cases from the sheet
   - Run selected test cases via batch executor webhook
@@ -104,6 +104,20 @@ The Batch Executor page (`/batch`) allows running multiple test cases from a Goo
 - **Webhooks**:
   - Batch Executor: `https://n8n.dev01.modelmatrix.ai/webhook-test/6e888300-dc95-4d5c-a51a-f10d8afa2ece`
   - Evaluator: `https://n8n.dev01.modelmatrix.ai/webhook/8bc54e6e-7340-4db7-826f-0fd6c8f0c1e0`
+
+## Conversational Runner (Conversation Suite)
+The Conversational Runner page (`/conversational`) allows running multi-turn conversation test cases:
+- **Google Sheet**: Same as Batch Executor
+- **Test Cases Sheet**: MTX_TEST_CASES_V2 (for multi-step conversations)
+- **Results Sheet**: MTX_TEST_RESULTS_V2
+- **Features**:
+  - Groups test cases by CASE_ID for multi-step conversation flows
+  - Timeline visualization showing each step in a conversation
+  - Health bar progress indicator per test case
+  - Collapsible cards with step-by-step details
+  - Widget type detection badges
+  - Side-by-side diff view for failed steps (expected vs actual)
+  - Grade reason and score display
 
 ## Environment Variables
 - `OPENROUTER_KEY` - API key for OpenRouter (used by n8n webhook)

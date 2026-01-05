@@ -383,7 +383,7 @@ export default function ConversationalRunnerPage() {
   const [currentRunId, setCurrentRunId] = useState<string | null>(null);
 
   const testCasesQuery = useQuery<TestCasesResponse>({
-    queryKey: ["/api/test-cases"],
+    queryKey: ["/api/test-cases?sheet=MTX_TEST_CASES_V2"],
   });
 
   const modelsQuery = useQuery<{ data: { id: string }[] }>({
@@ -461,6 +461,7 @@ export default function ConversationalRunnerPage() {
       const payload = {
         specific_ids: selectedIds,
         model: selectedModel,
+        sheet: "MTX_TEST_CASES_V2",
       };
 
       const response = await apiRequest("POST", "/api/batch-executor", payload);
@@ -493,7 +494,10 @@ export default function ConversationalRunnerPage() {
   const evaluateMutation = useMutation({
     mutationFn: async () => {
       if (!currentRunId) throw new Error("No run ID available");
-      const response = await apiRequest("POST", "/api/evaluator", { run_id: currentRunId });
+      const response = await apiRequest("POST", "/api/evaluator", { 
+        run_id: currentRunId,
+        sheet: "MTX_TEST_RESULTS_V2",
+      });
       return response.json();
     },
     onSuccess: (data: EvaluationResult[]) => {

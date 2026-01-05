@@ -122,13 +122,14 @@ export async function registerRoutes(
 
   app.post("/api/batch-executor", async (req, res) => {
     try {
-      const { limit, specific_ids, model } = req.body;
+      const { limit, specific_ids, model, sheet } = req.body;
 
-      const payload: { limit?: number; specific_ids?: string[]; model?: string } = {};
+      const payload: { limit?: number; specific_ids?: string[]; model?: string; sheet?: string } = {};
       if (limit !== undefined) payload.limit = limit;
       if (specific_ids && Array.isArray(specific_ids))
         payload.specific_ids = specific_ids;
       if (model) payload.model = model;
+      if (sheet) payload.sheet = sheet;
 
       console.log("Batch executor request:", JSON.stringify(payload, null, 2));
 
@@ -177,18 +178,21 @@ export async function registerRoutes(
 
   app.post("/api/evaluator", async (req, res) => {
     try {
-      const { run_id } = req.body;
+      const { run_id, sheet } = req.body;
 
       if (!run_id) {
         return res.status(400).json({ error: "run_id is required" });
       }
 
-      console.log("Evaluator request:", { run_id });
+      const payload: { run_id: string; sheet?: string } = { run_id };
+      if (sheet) payload.sheet = sheet;
+
+      console.log("Evaluator request:", payload);
 
       const response = await fetch(EVALUATOR_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ run_id }),
+        body: JSON.stringify(payload),
       });
 
       const responseText = await response.text();
