@@ -10,6 +10,12 @@ const BATCH_EXECUTOR_URL =
 const EVALUATOR_URL =
   "https://n8n.dev01.modelmatrix.ai/webhook/8bc54e6e-7340-4db7-826f-0fd6c8f0c1e0";
 
+const CONVERSATION_RUNNER_URL =
+  "https://n8n.dev01.modelmatrix.ai/webhook/d4d656ad-164a-429f-a452-2076f3a88849";
+
+const CONVERSATION_EVALUATOR_URL =
+  "https://n8n.dev01.modelmatrix.ai/webhook/fbbdcbc4-c4b6-4bb6-a5f5-8bc8cf8e5a33";
+
 const GOOGLE_SHEET_ID = "1GXhMptDgVeen6gqn3rhulLa-0wSwXFVwwEBfNWoxxXU";
 const DEFAULT_SHEET_NAME = "MTX_TEST_CASES";
 
@@ -227,6 +233,119 @@ export async function registerRoutes(
       console.error("Error calling evaluator:", error);
       res.status(500).json({
         error: "Failed to call evaluator",
+        message: error instanceof Error ? error.message : "Unknown error",
+      });
+    }
+  });
+
+  app.post("/api/conversation-runner", async (req, res) => {
+    try {
+      const { case_ids, model } = req.body;
+
+      if (!case_ids || !Array.isArray(case_ids) || case_ids.length === 0) {
+        return res.status(400).json({ error: "case_ids array is required" });
+      }
+
+      const payload = {
+        case_ids,
+        model: model || "qwen/qwen3-32b",
+      };
+
+      console.log("Conversation runner request:", JSON.stringify(payload, null, 2));
+
+      const response = await fetch(CONVERSATION_RUNNER_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      const responseText = await response.text();
+      console.log("Conversation runner response status:", response.status);
+
+      if (!response.ok) {
+        console.error("Conversation runner error:", responseText);
+        return res.status(response.status).json({
+          error: "Conversation runner request failed",
+          details: responseText,
+        });
+      }
+
+      if (!responseText || responseText.trim() === "") {
+        return res
+          .status(502)
+          .json({ error: "Conversation runner returned empty response" });
+      }
+
+      let data;
+      try {
+        data = JSON.parse(responseText);
+      } catch {
+        return res.status(502).json({
+          error: "Conversation runner returned invalid JSON",
+          details: responseText.substring(0, 200),
+        });
+      }
+
+      res.json(data);
+    } catch (error) {
+      console.error("Error calling conversation runner:", error);
+      res.status(500).json({
+        error: "Failed to call conversation runner",
+        message: error instanceof Error ? error.message : "Unknown error",
+      });
+    }
+  });
+
+  app.post("/api/conversation-evaluator", async (req, res) => {
+    try {
+      const { run_id } = req.body;
+
+      if (!run_id) {
+        return res.status(400).json({ error: "run_id is required" });
+      }
+
+      const payload = { run_id };
+
+      console.log("Conversation evaluator request:", JSON.stringify(payload, null, 2));
+
+      const response = await fetch(CONVERSATION_EVALUATOR_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      const responseText = await response.text();
+      console.log("Conversation evaluator response status:", response.status);
+
+      if (!response.ok) {
+        console.error("Conversation evaluator error:", responseText);
+        return res.status(response.status).json({
+          error: "Conversation evaluator request failed",
+          details: responseText,
+        });
+      }
+
+      if (!responseText || responseText.trim() === "") {
+        return res
+          .status(502)
+          .json({ error: "Conversation evaluator returned empty response" });
+      }
+
+      let data;
+      try {
+        data = JSON.parse(responseText);
+      } catch {
+        return res.status(502).json({
+          error: "Conversation evaluator returned invalid JSON",
+          details: responseText.substring(0, 200),
+        });
+      }
+
+      res.json(data);
+    } catch (error) {
+      console.error("Error calling conversation evaluator:", error);
+      res.status(500).json({
+        error: "Failed to call conversation evaluator",
         message: error instanceof Error ? error.message : "Unknown error",
       });
     }

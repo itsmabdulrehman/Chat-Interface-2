@@ -118,6 +118,9 @@ The Conversational Runner page (`/conversational`) allows running multi-turn con
   - Widget type detection badges
   - Side-by-side diff view for failed steps (expected vs actual)
   - Grade reason and score display
+- **Webhooks** (separate from Batch Executor):
+  - Conversation Runner: `https://n8n.dev01.modelmatrix.ai/webhook/d4d656ad-164a-429f-a452-2076f3a88849`
+  - Conversation Evaluator: `https://n8n.dev01.modelmatrix.ai/webhook/fbbdcbc4-c4b6-4bb6-a5f5-8bc8cf8e5a33`
 
 ## Environment Variables
 - `OPENROUTER_KEY` - API key for OpenRouter (used by n8n webhook)

@@ -459,12 +459,11 @@ export default function ConversationalRunnerPage() {
       }
 
       const payload = {
-        specific_ids: selectedIds,
+        case_ids: selectedIds,
         model: selectedModel,
-        sheet: "MTX_TEST_CASES_V2",
       };
 
-      const response = await apiRequest("POST", "/api/batch-executor", payload);
+      const response = await apiRequest("POST", "/api/conversation-runner", payload);
       return response.json();
     },
     onSuccess: (data: RunResult[]) => {
@@ -494,9 +493,8 @@ export default function ConversationalRunnerPage() {
   const evaluateMutation = useMutation({
     mutationFn: async () => {
       if (!currentRunId) throw new Error("No run ID available");
-      const response = await apiRequest("POST", "/api/evaluator", { 
+      const response = await apiRequest("POST", "/api/conversation-evaluator", { 
         run_id: currentRunId,
-        sheet: "MTX_TEST_RESULTS_V2",
       });
       return response.json();
     },
