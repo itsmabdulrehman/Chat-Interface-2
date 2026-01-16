@@ -118,9 +118,19 @@ The Conversational Runner page (`/conversational`) allows running multi-turn con
   - Widget type detection badges
   - Side-by-side diff view for failed steps (expected vs actual)
   - Grade reason and score display
+  - **Run Statistics**: Average score, pass rate, passed/failed step counts after evaluation
+  - **Run History**: Save and view past test runs with model, provider, and performance data
 - **Webhooks** (separate from Batch Executor):
   - Conversation Runner: `https://n8n.dev01.modelmatrix.ai/webhook/d4d656ad-164a-429f-a452-2076f3a88849`
   - Conversation Evaluator: `https://n8n.dev01.modelmatrix.ai/webhook/fbbdcbc4-c4b6-4bb6-a5f5-8bc8cf8e5a33`
+
+## Database
+PostgreSQL database with Drizzle ORM:
+- **run_sessions table**: Stores run history with model, provider, test case IDs, scores, and full results (JSONB)
+- **API endpoints**:
+  - `GET /api/run-sessions` - List all saved run sessions
+  - `POST /api/run-sessions` - Save a new run session
+  - `DELETE /api/run-sessions/:id` - Delete a run session
 
 ## Environment Variables
 - `OPENROUTER_KEY` - API key for OpenRouter (used by n8n webhook)
