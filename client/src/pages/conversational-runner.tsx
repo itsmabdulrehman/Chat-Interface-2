@@ -8,7 +8,6 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Separator } from "@/components/ui/separator";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { 
   Play, 
   ClipboardCheck, 
@@ -26,56 +25,8 @@ import {
 } from "lucide-react";
 import { Link } from "wouter";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { ModelSelector } from "@/components/model-selector";
 import { apiRequest } from "@/lib/queryClient";
-
-const PROVIDERS_AND_MODELS: Record<string, { name: string; models: string[] }> = {
-  cerebras: {
-    name: "Cerebras",
-    models: [
-      "llama-3.3-70b",
-      "llama-3.1-8b",
-      "llama-4-scout-17b-16e-instruct",
-      "gpt-oss-120b",
-      "gpt-oss-20b",
-    ],
-  },
-  openai: {
-    name: "OpenAI",
-    models: [
-      "gpt-4o",
-      "gpt-4o-mini",
-      "gpt-4-turbo",
-      "gpt-3.5-turbo",
-    ],
-  },
-  anthropic: {
-    name: "Anthropic",
-    models: [
-      "claude-sonnet-4-20250514",
-      "claude-3-5-sonnet-20241022",
-      "claude-3-5-haiku-20241022",
-      "claude-3-opus-20240229",
-    ],
-  },
-  google: {
-    name: "Google",
-    models: [
-      "gemini-2.0-flash-exp",
-      "gemini-1.5-pro",
-      "gemini-1.5-flash",
-      "gemini-1.5-flash-8b",
-    ],
-  },
-  meta: {
-    name: "Meta",
-    models: [
-      "llama-3.3-70b-instruct",
-      "llama-3.1-405b-instruct",
-      "llama-3.1-70b-instruct",
-      "llama-3.1-8b-instruct",
-    ],
-  },
-};
 
 interface TestStep {
   caseId: string;
@@ -439,23 +390,15 @@ export default function ConversationalRunnerPage() {
   const [testCases, setTestCases] = useState<Map<string, TestCase>>(new Map());
   const [expandedCases, setExpandedCases] = useState<Set<string>>(new Set());
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedProvider, setSelectedProvider] = useState<string>("cerebras");
-  const [selectedModel, setSelectedModel] = useState<string>("llama-3.3-70b");
+  const [selectedModel, setSelectedModel] = useState<string>("qwen/qwen3-32b");
   const [currentRunId, setCurrentRunId] = useState<string | null>(null);
-  const [overallScore, setOverallScore] = useState<{ average: number; total: number; passed: number; failed: number } | null>(null);
-
-  const availableModels = PROVIDERS_AND_MODELS[selectedProvider]?.models || [];
-
-  const handleProviderChange = (provider: string) => {
-    setSelectedProvider(provider);
-    const firstModel = PROVIDERS_AND_MODELS[provider]?.models[0];
-    if (firstModel) {
-      setSelectedModel(firstModel);
-    }
-  };
 
   const testCasesQuery = useQuery<TestCasesResponse>({
     queryKey: ["/api/test-cases?sheet=MTX_TEST_CASES_V2"],
+  });
+
+  const modelsQuery = useQuery<{ data: { id: string }[] }>({
+    queryKey: ["/api/models"],
   });
 
   useEffect(() => {
@@ -518,9 +461,6 @@ export default function ConversationalRunnerPage() {
 
   const runMutation = useMutation({
     mutationFn: async () => {
-      // Reset overall score when starting a new run
-      setOverallScore(null);
-      
       const selectedIds = Array.from(testCases.values())
         .filter(tc => tc.isSelected)
         .map(tc => tc.id);
@@ -532,7 +472,6 @@ export default function ConversationalRunnerPage() {
       const payload = {
         specific_ids: selectedIds,
         limit: selectedIds.length,
-        provider: selectedProvider,
         model: selectedModel,
       };
 
@@ -572,11 +511,6 @@ export default function ConversationalRunnerPage() {
       return response.json();
     },
     onSuccess: (data: EvaluationResult[]) => {
-      let totalScore = 0;
-      let count = 0;
-      let passed = 0;
-      let failed = 0;
-
       setTestCases(prev => {
         const next = new Map(prev);
         for (const evaluation of data) {
@@ -593,33 +527,12 @@ export default function ConversationalRunnerPage() {
               tc.steps[stepIdx].status = gradePass ? "graded_pass" : "graded_fail";
               tc.steps[stepIdx].gradeReason = gradeReason;
               tc.steps[stepIdx].gradeScore = gradeScore;
-
-              // Accumulate score statistics
-              if (gradeScore !== undefined) {
-                totalScore += gradeScore;
-                count++;
-              }
-              if (gradePass) {
-                passed++;
-              } else {
-                failed++;
-              }
             }
             next.set(caseId, { ...tc });
           }
         }
         return next;
       });
-
-      // Calculate and set overall score
-      if (count > 0) {
-        setOverallScore({
-          average: totalScore / count,
-          total: count,
-          passed,
-          failed,
-        });
-      }
     },
   });
 
@@ -644,39 +557,14 @@ export default function ConversationalRunnerPage() {
         <Card className="shrink-0">
           <CardHeader className="pb-3 pt-4 px-4">
             <div className="flex flex-wrap gap-4 items-end">
-              <div className="w-40">
-                <label className="text-sm text-muted-foreground mb-1.5 block">
-                  Provider
-                </label>
-                <Select value={selectedProvider} onValueChange={handleProviderChange}>
-                  <SelectTrigger data-testid="select-provider">
-                    <SelectValue placeholder="Select provider" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {Object.entries(PROVIDERS_AND_MODELS).map(([key, { name }]) => (
-                      <SelectItem key={key} value={key}>
-                        {name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="w-56">
-                <label className="text-sm text-muted-foreground mb-1.5 block">
-                  Model
-                </label>
-                <Select value={selectedModel} onValueChange={setSelectedModel}>
-                  <SelectTrigger data-testid="select-model">
-                    <SelectValue placeholder="Select model" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {availableModels.map((model) => (
-                      <SelectItem key={model} value={model}>
-                        {model}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+              <div className="w-80">
+                <ModelSelector
+                  models={modelsQuery.data?.data?.map(m => m.id) || []}
+                  selectedModel={selectedModel}
+                  onModelSelect={setSelectedModel}
+                  isLoading={modelsQuery.isLoading}
+                  error={modelsQuery.isError ? "Failed to load models" : null}
+                />
               </div>
               <div className="flex-1 min-w-[200px]">
                 <label className="text-sm text-muted-foreground mb-1.5 block">
@@ -742,32 +630,6 @@ export default function ConversationalRunnerPage() {
             {currentRunId && (
               <div className="mt-2 text-sm text-muted-foreground">
                 Run ID: <Badge variant="outline" className="font-mono">{currentRunId}</Badge>
-              </div>
-            )}
-            {overallScore && (
-              <div className="mt-3 p-3 rounded-lg border bg-muted/30 flex items-center gap-6" data-testid="overall-score-panel">
-                <div className="flex items-center gap-2">
-                  <div className={`text-3xl font-bold ${overallScore.average >= 7 ? "text-green-600 dark:text-green-400" : overallScore.average >= 5 ? "text-yellow-600 dark:text-yellow-400" : "text-red-600 dark:text-red-400"}`}>
-                    {overallScore.average.toFixed(1)}
-                  </div>
-                  <div className="text-sm text-muted-foreground">/10</div>
-                </div>
-                <Separator orientation="vertical" className="h-8" />
-                <div className="flex items-center gap-4 text-sm">
-                  <div className="flex items-center gap-1.5">
-                    <CheckCircle2 className="h-4 w-4 text-green-600 dark:text-green-400" />
-                    <span className="font-medium">{overallScore.passed}</span>
-                    <span className="text-muted-foreground">passed</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <XCircle className="h-4 w-4 text-red-600 dark:text-red-400" />
-                    <span className="font-medium">{overallScore.failed}</span>
-                    <span className="text-muted-foreground">failed</span>
-                  </div>
-                  <div className="text-muted-foreground">
-                    ({overallScore.total} total steps)
-                  </div>
-                </div>
               </div>
             )}
           </CardHeader>

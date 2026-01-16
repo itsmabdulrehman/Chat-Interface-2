@@ -111,27 +111,16 @@ The Conversational Runner page (`/conversational`) allows running multi-turn con
 - **Test Cases Sheet**: MTX_TEST_CASES_V2 (for multi-step conversations)
 - **Results Sheet**: MTX_TEST_RESULTS_V2
 - **Features**:
-  - Provider selection: Cerebras, OpenAI, Anthropic, Google, Meta
-  - Dynamic model selection based on provider
   - Groups test cases by CASE_ID for multi-step conversation flows
   - Timeline visualization showing each step in a conversation
   - Health bar progress indicator per test case
   - Collapsible cards with step-by-step details
   - Widget type detection badges
   - Side-by-side diff view for failed steps (expected vs actual)
-  - Grade reason and score display for all steps (pass and fail)
-  - **Overall Score Summary**: Shows average score (out of 10) with color coding, passed/failed counts after evaluation
-- **Webhook Request**: `{ specific_ids: string[], limit: number, provider: string, model: string }`
+  - Grade reason and score display
 - **Webhooks** (separate from Batch Executor):
   - Conversation Runner: `https://n8n.dev01.modelmatrix.ai/webhook/d4d656ad-164a-429f-a452-2076f3a88849`
   - Conversation Evaluator: `https://n8n.dev01.modelmatrix.ai/webhook/fbbdcbc4-c4b6-4bb6-a5f5-8bc8cf8e5a33`
-
-## Available Providers and Models (Conversation Suite)
-- **Cerebras**: llama-3.3-70b, llama-3.1-8b, llama-4-scout-17b-16e-instruct, gpt-oss-120b, gpt-oss-20b
-- **OpenAI**: gpt-4o, gpt-4o-mini, gpt-4-turbo, gpt-3.5-turbo
-- **Anthropic**: claude-sonnet-4-20250514, claude-3-5-sonnet-20241022, claude-3-5-haiku-20241022, claude-3-opus-20240229
-- **Google**: gemini-2.0-flash-exp, gemini-1.5-pro, gemini-1.5-flash, gemini-1.5-flash-8b
-- **Meta**: llama-3.3-70b-instruct, llama-3.1-405b-instruct, llama-3.1-70b-instruct, llama-3.1-8b-instruct
 
 ## Environment Variables
 - `OPENROUTER_KEY` - API key for OpenRouter (used by n8n webhook)
