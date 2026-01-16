@@ -182,6 +182,7 @@ export default function BatchExecutorPage() {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [limit, setLimit] = useState<string>("5");
   const [selectedModel, setSelectedModel] = useState<string>("qwen/qwen3-32b");
+  const [provider, setProvider] = useState<string>("");
   const [results, setResults] = useState<TestResult[]>([]);
   const [evaluations, setEvaluations] = useState<EvaluationResult[]>([]);
   const [currentRunId, setCurrentRunId] = useState<string | null>(null);
@@ -208,7 +209,7 @@ export default function BatchExecutorPage() {
       const idsFromSelection = Array.from(selectedIds);
       const allIds = idsFromSelection.filter((id, index) => idsFromSelection.indexOf(id) === index);
 
-      const payload: { limit?: number; specific_ids?: string[]; model?: string } = {};
+      const payload: { limit?: number; specific_ids?: string[]; model?: string; provider?: string } = {};
       if (allIds.length > 0) {
         payload.specific_ids = allIds;
       }
@@ -217,6 +218,9 @@ export default function BatchExecutorPage() {
       }
       if (selectedModel) {
         payload.model = selectedModel;
+      }
+      if (provider.trim()) {
+        payload.provider = provider.trim();
       }
 
       const response = await apiRequest("POST", "/api/batch-executor", payload);
@@ -327,13 +331,24 @@ export default function BatchExecutorPage() {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex flex-wrap gap-4 items-end">
-              <div className="w-80">
+              <div className="w-64">
                 <ModelSelector
                   models={modelsQuery.data?.data?.map(m => m.id) || []}
                   selectedModel={selectedModel}
                   onModelSelect={setSelectedModel}
                   isLoading={modelsQuery.isLoading}
                   error={modelsQuery.isError ? "Failed to load models" : null}
+                />
+              </div>
+              <div className="w-40">
+                <label className="text-sm text-muted-foreground mb-1.5 block">
+                  Provider (optional)
+                </label>
+                <Input
+                  placeholder="e.g., cerebras"
+                  value={provider}
+                  onChange={(e) => setProvider(e.target.value)}
+                  data-testid="input-provider"
                 />
               </div>
               <div className="w-24">

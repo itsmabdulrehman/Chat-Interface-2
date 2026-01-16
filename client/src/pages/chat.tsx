@@ -16,6 +16,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { Brain, Bot, FlaskConical, MessageSquare } from "lucide-react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 const STORAGE_KEY = "cerebras-chat-sessions";
@@ -76,6 +77,7 @@ export default function ChatPage() {
   const [selectedMessageId, setSelectedMessageId] = useState<string | null>(null);
   const [globalError, setGlobalError] = useState<string | null>(null);
   const [sidePaneOpen, setSidePaneOpen] = useState(false);
+  const [provider, setProvider] = useState<string>("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const activeSession = sessions.find((s) => s.id === activeSessionId);
@@ -207,6 +209,7 @@ export default function ChatPage() {
       messages: msgList,
       intentSystemPrompt,
       runtimeSystemPrompt,
+      provider: msgProvider,
     }: { 
       sessionId: string; 
       model: string; 
@@ -214,6 +217,7 @@ export default function ChatPage() {
       messages: { role: "user" | "assistant"; content: string }[];
       intentSystemPrompt?: string;
       runtimeSystemPrompt?: string;
+      provider?: string;
     }) => {
       const HARDCODED_SESSION_ID = "c2c1dafa-273f-4c0f-bf5a-8ef8232a4cb5";
       
@@ -229,6 +233,9 @@ export default function ChatPage() {
       }
       if (runtimeSystemPrompt) {
         payload.runtime_system_prompt = runtimeSystemPrompt;
+      }
+      if (msgProvider) {
+        payload.provider = msgProvider;
       }
       
       const response = await apiRequest("POST", "/api/webhook", payload);
@@ -393,6 +400,7 @@ export default function ChatPage() {
       messages: conversationWithNewMessage,
       intentSystemPrompt: activeSession.intentSystemPrompt,
       runtimeSystemPrompt: activeSession.runtimeSystemPrompt,
+      provider: provider.trim() || undefined,
     });
   };
 
@@ -446,6 +454,13 @@ export default function ChatPage() {
                 onModelSelect={setSelectedModel}
                 isLoading={modelsQuery.isLoading}
                 error={modelsQuery.error ? "Failed to load" : null}
+              />
+              <Input
+                placeholder="Provider (optional)"
+                value={provider}
+                onChange={(e) => setProvider(e.target.value)}
+                className="w-32"
+                data-testid="input-provider"
               />
               <PromptEditor
                 intentSystemPrompt={activeSession?.intentSystemPrompt}
