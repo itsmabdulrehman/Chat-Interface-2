@@ -440,6 +440,7 @@ export default function ConversationalRunnerPage() {
   const [selectedProvider, setSelectedProvider] = useState<string>("cerebras");
   const [selectedModel, setSelectedModel] = useState<string>("llama-3.3-70b");
   const [currentRunId, setCurrentRunId] = useState<string | null>(null);
+  const [overallScore, setOverallScore] = useState<{ average: number; total: number; passed: number; failed: number } | null>(null);
 
   const availableModels = PROVIDERS_AND_MODELS[selectedProvider]?.models || [];
 
@@ -515,6 +516,9 @@ export default function ConversationalRunnerPage() {
 
   const runMutation = useMutation({
     mutationFn: async () => {
+      // Reset overall score when starting a new run
+      setOverallScore(null);
+      
       const selectedIds = Array.from(testCases.values())
         .filter(tc => tc.isSelected)
         .map(tc => tc.id);
@@ -566,6 +570,11 @@ export default function ConversationalRunnerPage() {
       return response.json();
     },
     onSuccess: (data: EvaluationResult[]) => {
+      let totalScore = 0;
+      let count = 0;
+      let passed = 0;
+      let failed = 0;
+
       setTestCases(prev => {
         const next = new Map(prev);
         for (const evaluation of data) {
@@ -582,12 +591,33 @@ export default function ConversationalRunnerPage() {
               tc.steps[stepIdx].status = gradePass ? "graded_pass" : "graded_fail";
               tc.steps[stepIdx].gradeReason = gradeReason;
               tc.steps[stepIdx].gradeScore = gradeScore;
+
+              // Accumulate score statistics
+              if (gradeScore !== undefined) {
+                totalScore += gradeScore;
+                count++;
+              }
+              if (gradePass) {
+                passed++;
+              } else {
+                failed++;
+              }
             }
             next.set(caseId, { ...tc });
           }
         }
         return next;
       });
+
+      // Calculate and set overall score
+      if (count > 0) {
+        setOverallScore({
+          average: totalScore / count,
+          total: count,
+          passed,
+          failed,
+        });
+      }
     },
   });
 
@@ -710,6 +740,32 @@ export default function ConversationalRunnerPage() {
             {currentRunId && (
               <div className="mt-2 text-sm text-muted-foreground">
                 Run ID: <Badge variant="outline" className="font-mono">{currentRunId}</Badge>
+              </div>
+            )}
+            {overallScore && (
+              <div className="mt-3 p-3 rounded-lg border bg-muted/30 flex items-center gap-6" data-testid="overall-score-panel">
+                <div className="flex items-center gap-2">
+                  <div className={`text-3xl font-bold ${overallScore.average >= 7 ? "text-green-600 dark:text-green-400" : overallScore.average >= 5 ? "text-yellow-600 dark:text-yellow-400" : "text-red-600 dark:text-red-400"}`}>
+                    {overallScore.average.toFixed(1)}
+                  </div>
+                  <div className="text-sm text-muted-foreground">/10</div>
+                </div>
+                <Separator orientation="vertical" className="h-8" />
+                <div className="flex items-center gap-4 text-sm">
+                  <div className="flex items-center gap-1.5">
+                    <CheckCircle2 className="h-4 w-4 text-green-600 dark:text-green-400" />
+                    <span className="font-medium">{overallScore.passed}</span>
+                    <span className="text-muted-foreground">passed</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <XCircle className="h-4 w-4 text-red-600 dark:text-red-400" />
+                    <span className="font-medium">{overallScore.failed}</span>
+                    <span className="text-muted-foreground">failed</span>
+                  </div>
+                  <div className="text-muted-foreground">
+                    ({overallScore.total} total steps)
+                  </div>
+                </div>
               </div>
             )}
           </CardHeader>
