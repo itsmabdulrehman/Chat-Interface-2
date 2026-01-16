@@ -35,6 +35,8 @@ const PROVIDERS_AND_MODELS: Record<string, { name: string; models: string[] }> =
       "llama-3.3-70b",
       "llama-3.1-8b",
       "llama-4-scout-17b-16e-instruct",
+      "gpt-oss-120b",
+      "gpt-oss-20b",
     ],
   },
   openai: {

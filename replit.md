@@ -127,7 +127,7 @@ The Conversational Runner page (`/conversational`) allows running multi-turn con
   - Conversation Evaluator: `https://n8n.dev01.modelmatrix.ai/webhook/fbbdcbc4-c4b6-4bb6-a5f5-8bc8cf8e5a33`
 
 ## Available Providers and Models (Conversation Suite)
-- **Cerebras**: llama-3.3-70b, llama-3.1-8b, llama-4-scout-17b-16e-instruct
+- **Cerebras**: llama-3.3-70b, llama-3.1-8b, llama-4-scout-17b-16e-instruct, gpt-oss-120b, gpt-oss-20b
 - **OpenAI**: gpt-4o, gpt-4o-mini, gpt-4-turbo, gpt-3.5-turbo
 - **Anthropic**: claude-sonnet-4-20250514, claude-3-5-sonnet-20241022, claude-3-5-haiku-20241022, claude-3-opus-20240229
 - **Google**: gemini-2.0-flash-exp, gemini-1.5-pro, gemini-1.5-flash, gemini-1.5-flash-8b
