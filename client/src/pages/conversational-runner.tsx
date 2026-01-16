@@ -391,6 +391,7 @@ export default function ConversationalRunnerPage() {
   const [expandedCases, setExpandedCases] = useState<Set<string>>(new Set());
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedModel, setSelectedModel] = useState<string>("qwen/qwen3-32b");
+  const [provider, setProvider] = useState<string>("");
   const [currentRunId, setCurrentRunId] = useState<string | null>(null);
 
   const testCasesQuery = useQuery<TestCasesResponse>({
@@ -469,11 +470,16 @@ export default function ConversationalRunnerPage() {
         throw new Error("No test cases selected");
       }
 
-      const payload = {
+      const payload: Record<string, unknown> = {
         specific_ids: selectedIds,
         limit: selectedIds.length,
         model: selectedModel,
       };
+      
+      // Only include provider if specified
+      if (provider.trim()) {
+        payload.provider = provider.trim();
+      }
 
       const response = await apiRequest("POST", "/api/conversation-runner", payload);
       return response.json();
@@ -557,13 +563,24 @@ export default function ConversationalRunnerPage() {
         <Card className="shrink-0">
           <CardHeader className="pb-3 pt-4 px-4">
             <div className="flex flex-wrap gap-4 items-end">
-              <div className="w-80">
+              <div className="w-64">
                 <ModelSelector
                   models={modelsQuery.data?.data?.map(m => m.id) || []}
                   selectedModel={selectedModel}
                   onModelSelect={setSelectedModel}
                   isLoading={modelsQuery.isLoading}
                   error={modelsQuery.isError ? "Failed to load models" : null}
+                />
+              </div>
+              <div className="w-48">
+                <label className="text-sm text-muted-foreground mb-1.5 block">
+                  Provider (optional)
+                </label>
+                <Input
+                  placeholder="e.g., cerebras"
+                  value={provider}
+                  onChange={(e) => setProvider(e.target.value)}
+                  data-testid="input-provider"
                 />
               </div>
               <div className="flex-1 min-w-[200px]">
