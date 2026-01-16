@@ -11,6 +11,7 @@ export const runSessions = pgTable("run_sessions", {
   totalSteps: real("total_steps").notNull(),
   passedSteps: real("passed_steps").notNull(),
   averageScore: real("average_score").notNull(),
+  durationMs: real("duration_ms"),
   results: jsonb("results").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });

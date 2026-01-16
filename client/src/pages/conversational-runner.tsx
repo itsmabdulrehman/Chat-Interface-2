@@ -116,6 +116,17 @@ function getExpectedOutput(tc: RawTestCase): string {
   return tc.EXPECTED_OUTPUT || tc.MTX_EXPECTED_OUTPUT || "";
 }
 
+function formatDuration(ms: number): string {
+  const seconds = Math.floor(ms / 1000);
+  const minutes = Math.floor(seconds / 60);
+  const remainingSeconds = seconds % 60;
+  
+  if (minutes > 0) {
+    return `${minutes}m ${remainingSeconds}s`;
+  }
+  return `${seconds}s`;
+}
+
 function groupTestCases(rawCases: RawTestCase[]): Map<string, TestCase> {
   const grouped = new Map<string, TestCase>();
   
@@ -399,6 +410,8 @@ export default function ConversationalRunnerPage() {
   const [currentRunId, setCurrentRunId] = useState<string | null>(null);
   const [showHistory, setShowHistory] = useState(false);
   const [evaluationComplete, setEvaluationComplete] = useState(false);
+  const [runStartTime, setRunStartTime] = useState<number | null>(null);
+  const [runEndTime, setRunEndTime] = useState<number | null>(null);
 
   const testCasesQuery = useQuery<TestCasesResponse>({
     queryKey: ["/api/test-cases?sheet=MTX_TEST_CASES_V2"],
@@ -425,6 +438,8 @@ export default function ConversationalRunnerPage() {
     const totalScore = gradedSteps.reduce((sum, s) => sum + (s.gradeScore || 0), 0);
     const averageScore = gradedSteps.length > 0 ? totalScore / gradedSteps.length : 0;
     
+    const durationMs = runStartTime && runEndTime ? runEndTime - runStartTime : null;
+    
     return {
       totalSteps: allSteps.length,
       gradedSteps: gradedSteps.length,
@@ -432,8 +447,9 @@ export default function ConversationalRunnerPage() {
       failedSteps: failedSteps.length,
       averageScore: Math.round(averageScore * 10) / 10,
       passRate: gradedSteps.length > 0 ? Math.round((passedSteps.length / gradedSteps.length) * 100) : 0,
+      durationMs,
     };
-  }, [testCases]);
+  }, [testCases, runStartTime, runEndTime]);
 
   useEffect(() => {
     if (testCasesQuery.data?.testCases) {
@@ -505,6 +521,8 @@ export default function ConversationalRunnerPage() {
 
       setEvaluationComplete(false);
       saveHistoryMutation.reset();
+      setRunStartTime(Date.now());
+      setRunEndTime(null);
 
       const payload: Record<string, unknown> = {
         specific_ids: selectedIds,
@@ -574,6 +592,7 @@ export default function ConversationalRunnerPage() {
         return next;
       });
       setEvaluationComplete(true);
+      setRunEndTime(Date.now());
     },
   });
 
@@ -597,6 +616,8 @@ export default function ConversationalRunnerPage() {
         })),
       }));
 
+      const durationMs = runStartTime && runEndTime ? runEndTime - runStartTime : null;
+      
       const payload: Record<string, unknown> = {
         model: selectedModel,
         testCaseIds: selectedCases.map(tc => tc.id),
@@ -608,6 +629,10 @@ export default function ConversationalRunnerPage() {
       
       if (provider.trim()) {
         payload.provider = provider.trim();
+      }
+      
+      if (durationMs !== null) {
+        payload.durationMs = durationMs;
       }
 
       const response = await apiRequest("POST", "/api/run-sessions", payload);
@@ -775,6 +800,11 @@ export default function ConversationalRunnerPage() {
                       <XCircle className="h-4 w-4 text-red-500" />
                       {runStats.failedSteps} failed
                     </span>
+                    {runStats.durationMs !== null && (
+                      <span className="text-muted-foreground" data-testid="text-duration">
+                        {formatDuration(runStats.durationMs)}
+                      </span>
+                    )}
                   </div>
                   <div className="ml-auto">
                     <Button
@@ -852,6 +882,9 @@ export default function ConversationalRunnerPage() {
                           <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
                             <span>{new Date(session.createdAt).toLocaleString()}</span>
                             <span>{session.testCaseIds?.length || 0} cases</span>
+                            {session.durationMs && (
+                              <span>{formatDuration(session.durationMs)}</span>
+                            )}
                           </div>
                         </div>
                         <div className="flex items-center gap-2">
