@@ -21,12 +21,16 @@ import {
   ChevronDown,
   ChevronRight,
   User,
-  Bot
+  Bot,
+  History,
+  Save,
+  Trash2
 } from "lucide-react";
 import { Link } from "wouter";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { ModelSelector } from "@/components/model-selector";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import type { RunSession } from "@shared/schema";
 
 interface TestStep {
   caseId: string;
@@ -393,6 +397,8 @@ export default function ConversationalRunnerPage() {
   const [selectedModel, setSelectedModel] = useState<string>("qwen/qwen3-32b");
   const [provider, setProvider] = useState<string>("");
   const [currentRunId, setCurrentRunId] = useState<string | null>(null);
+  const [showHistory, setShowHistory] = useState(false);
+  const [evaluationComplete, setEvaluationComplete] = useState(false);
 
   const testCasesQuery = useQuery<TestCasesResponse>({
     queryKey: ["/api/test-cases?sheet=MTX_TEST_CASES_V2"],
@@ -401,6 +407,33 @@ export default function ConversationalRunnerPage() {
   const modelsQuery = useQuery<{ data: { id: string }[] }>({
     queryKey: ["/api/models"],
   });
+
+  const historyQuery = useQuery<RunSession[]>({
+    queryKey: ["/api/run-sessions"],
+    enabled: showHistory,
+  });
+
+  const runStats = useMemo(() => {
+    const allSteps = Array.from(testCases.values())
+      .filter(tc => tc.isSelected)
+      .flatMap(tc => tc.steps);
+    
+    const gradedSteps = allSteps.filter(s => s.status === "graded_pass" || s.status === "graded_fail");
+    const passedSteps = allSteps.filter(s => s.status === "graded_pass");
+    const failedSteps = allSteps.filter(s => s.status === "graded_fail");
+    
+    const totalScore = gradedSteps.reduce((sum, s) => sum + (s.gradeScore || 0), 0);
+    const averageScore = gradedSteps.length > 0 ? totalScore / gradedSteps.length : 0;
+    
+    return {
+      totalSteps: allSteps.length,
+      gradedSteps: gradedSteps.length,
+      passedSteps: passedSteps.length,
+      failedSteps: failedSteps.length,
+      averageScore: Math.round(averageScore * 10) / 10,
+      passRate: gradedSteps.length > 0 ? Math.round((passedSteps.length / gradedSteps.length) * 100) : 0,
+    };
+  }, [testCases]);
 
   useEffect(() => {
     if (testCasesQuery.data?.testCases) {
@@ -470,13 +503,15 @@ export default function ConversationalRunnerPage() {
         throw new Error("No test cases selected");
       }
 
+      setEvaluationComplete(false);
+      saveHistoryMutation.reset();
+
       const payload: Record<string, unknown> = {
         specific_ids: selectedIds,
         limit: selectedIds.length,
         model: selectedModel,
       };
       
-      // Only include provider if specified
       if (provider.trim()) {
         payload.provider = provider.trim();
       }
@@ -525,7 +560,6 @@ export default function ConversationalRunnerPage() {
           if (tc) {
             const stepIdx = evaluation.STEP - 1;
             if (tc.steps[stepIdx]) {
-              // Support both uppercase and lowercase field names
               const gradePass = evaluation.GRADE_PASS ?? evaluation.grade_pass;
               const gradeReason = evaluation.GRADE_REASON ?? evaluation.grade_reason;
               const gradeScore = evaluation.GRADE_SCORE ?? evaluation.grade_score;
@@ -539,6 +573,57 @@ export default function ConversationalRunnerPage() {
         }
         return next;
       });
+      setEvaluationComplete(true);
+    },
+  });
+
+  const saveHistoryMutation = useMutation({
+    mutationFn: async () => {
+      const selectedCases = Array.from(testCases.values()).filter(tc => tc.isSelected);
+      const allSteps = selectedCases.flatMap(tc => tc.steps);
+      const gradedSteps = allSteps.filter(s => s.status === "graded_pass" || s.status === "graded_fail");
+      const passedSteps = allSteps.filter(s => s.status === "graded_pass");
+      
+      const totalScore = gradedSteps.reduce((sum, s) => sum + (s.gradeScore || 0), 0);
+      const averageScore = gradedSteps.length > 0 ? totalScore / gradedSteps.length : 0;
+      
+      const resultsData = selectedCases.map(tc => ({
+        caseId: tc.id,
+        steps: tc.steps.map(s => ({
+          stepNumber: s.stepNumber,
+          status: s.status,
+          gradeScore: s.gradeScore,
+          gradeReason: s.gradeReason,
+        })),
+      }));
+
+      const payload: Record<string, unknown> = {
+        model: selectedModel,
+        testCaseIds: selectedCases.map(tc => tc.id),
+        totalSteps: allSteps.length,
+        passedSteps: passedSteps.length,
+        averageScore: Math.round(averageScore * 10) / 10,
+        results: resultsData,
+      };
+      
+      if (provider.trim()) {
+        payload.provider = provider.trim();
+      }
+
+      const response = await apiRequest("POST", "/api/run-sessions", payload);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/run-sessions"] });
+    },
+  });
+
+  const deleteHistoryMutation = useMutation({
+    mutationFn: async (id: number) => {
+      await apiRequest("DELETE", `/api/run-sessions/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/run-sessions"] });
     },
   });
 
@@ -556,7 +641,18 @@ export default function ConversationalRunnerPage() {
             <h1 className="font-semibold text-lg">Conversation Suite</h1>
           </div>
         </div>
-        <ThemeToggle />
+        <div className="flex items-center gap-2">
+          <Button
+            variant={showHistory ? "secondary" : "outline"}
+            size="sm"
+            onClick={() => setShowHistory(!showHistory)}
+            data-testid="button-toggle-history"
+          >
+            <History className="h-4 w-4 mr-2" />
+            History
+          </Button>
+          <ThemeToggle />
+        </div>
       </header>
 
       <div className="flex-1 overflow-hidden p-4 flex flex-col gap-4">
@@ -649,8 +745,144 @@ export default function ConversationalRunnerPage() {
                 Run ID: <Badge variant="outline" className="font-mono">{currentRunId}</Badge>
               </div>
             )}
+            
+            {evaluationComplete && runStats.gradedSteps > 0 && (
+              <div className="mt-3 p-3 bg-muted/50 rounded-lg">
+                <div className="flex flex-wrap items-center gap-4">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm text-muted-foreground">Average Score:</span>
+                    <Badge variant="secondary" className="text-lg font-bold" data-testid="badge-average-score">
+                      {runStats.averageScore}/10
+                    </Badge>
+                  </div>
+                  <Separator orientation="vertical" className="h-6" />
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm text-muted-foreground">Pass Rate:</span>
+                    <Badge 
+                      variant={runStats.passRate >= 80 ? "default" : runStats.passRate >= 50 ? "secondary" : "destructive"}
+                      data-testid="badge-pass-rate"
+                    >
+                      {runStats.passRate}%
+                    </Badge>
+                  </div>
+                  <Separator orientation="vertical" className="h-6" />
+                  <div className="flex items-center gap-4 text-sm">
+                    <span className="flex items-center gap-1">
+                      <CheckCircle2 className="h-4 w-4 text-green-500" />
+                      {runStats.passedSteps} passed
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <XCircle className="h-4 w-4 text-red-500" />
+                      {runStats.failedSteps} failed
+                    </span>
+                  </div>
+                  <div className="ml-auto">
+                    <Button
+                      size="sm"
+                      onClick={() => saveHistoryMutation.mutate()}
+                      disabled={saveHistoryMutation.isPending || saveHistoryMutation.isSuccess}
+                      data-testid="button-save-history"
+                    >
+                      {saveHistoryMutation.isPending ? (
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      ) : saveHistoryMutation.isSuccess ? (
+                        <CheckCircle2 className="h-4 w-4 mr-2" />
+                      ) : (
+                        <Save className="h-4 w-4 mr-2" />
+                      )}
+                      {saveHistoryMutation.isSuccess ? "Saved" : "Save to History"}
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            )}
           </CardHeader>
         </Card>
+
+        {showHistory && (
+          <Card className="shrink-0">
+            <CardHeader className="pb-2 pt-3 px-4">
+              <div className="flex items-center justify-between">
+                <h2 className="font-medium flex items-center gap-2">
+                  <History className="h-4 w-4" />
+                  Run History
+                </h2>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => historyQuery.refetch()}
+                  disabled={historyQuery.isFetching}
+                >
+                  <RefreshCw className={`h-4 w-4 ${historyQuery.isFetching ? "animate-spin" : ""}`} />
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="px-4 pb-4">
+              {historyQuery.isLoading && (
+                <div className="flex items-center justify-center py-4">
+                  <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+                </div>
+              )}
+              {historyQuery.isError && (
+                <div className="text-sm text-destructive py-2">Failed to load history</div>
+              )}
+              {historyQuery.isSuccess && historyQuery.data.length === 0 && (
+                <div className="text-sm text-muted-foreground py-2">No previous runs saved</div>
+              )}
+              {historyQuery.isSuccess && historyQuery.data.length > 0 && (
+                <ScrollArea className="max-h-48">
+                  <div className="space-y-2">
+                    {historyQuery.data.map((session) => (
+                      <div 
+                        key={session.id}
+                        className="flex items-center gap-3 p-2 rounded-md bg-muted/30 hover:bg-muted/50"
+                        data-testid={`history-item-${session.id}`}
+                      >
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <Badge variant="outline" className="font-mono text-xs truncate max-w-[200px]">
+                              {session.model}
+                            </Badge>
+                            {session.provider && (
+                              <Badge variant="secondary" className="text-xs">
+                                {session.provider}
+                              </Badge>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
+                            <span>{new Date(session.createdAt).toLocaleString()}</span>
+                            <span>{session.testCaseIds?.length || 0} cases</span>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Badge 
+                            variant={session.averageScore >= 7 ? "default" : session.averageScore >= 5 ? "secondary" : "destructive"}
+                            className="font-bold"
+                          >
+                            {session.averageScore}/10
+                          </Badge>
+                          <Badge variant="outline">
+                            {session.passedSteps}/{session.totalSteps} passed
+                          </Badge>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-7 w-7"
+                            onClick={() => deleteHistoryMutation.mutate(session.id)}
+                            disabled={deleteHistoryMutation.isPending}
+                            data-testid={`button-delete-history-${session.id}`}
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </ScrollArea>
+              )}
+            </CardContent>
+          </Card>
+        )}
 
         <div className="flex-1 overflow-hidden">
           {testCasesQuery.isLoading && (

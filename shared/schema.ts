@@ -1,4 +1,23 @@
 import { z } from "zod";
+import { pgTable, serial, text, timestamp, jsonb, real } from "drizzle-orm/pg-core";
+import { createInsertSchema } from "drizzle-zod";
+
+// Database schema for run history (blueprint:javascript_database)
+export const runSessions = pgTable("run_sessions", {
+  id: serial("id").primaryKey(),
+  model: text("model").notNull(),
+  provider: text("provider"),
+  testCaseIds: text("test_case_ids").array().notNull(),
+  totalSteps: real("total_steps").notNull(),
+  passedSteps: real("passed_steps").notNull(),
+  averageScore: real("average_score").notNull(),
+  results: jsonb("results").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const insertRunSessionSchema = createInsertSchema(runSessions).omit({ id: true, createdAt: true });
+export type InsertRunSession = z.infer<typeof insertRunSessionSchema>;
+export type RunSession = typeof runSessions.$inferSelect;
 
 export const chatMessageSchema = z.object({
   id: z.string(),

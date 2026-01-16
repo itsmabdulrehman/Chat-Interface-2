@@ -1,5 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
+import { storage } from "./storage";
+import { insertRunSessionSchema } from "@shared/schema";
 
 const WEBHOOK_URL =
   "https://n8n.dev01.modelmatrix.ai/webhook/d87c25a6-5ebe-4dbe-9f94-504eab7aa23b";
@@ -445,6 +447,77 @@ export async function registerRoutes(
       console.error("Error fetching test cases:", error);
       res.status(500).json({
         error: "Failed to fetch test cases",
+        message: error instanceof Error ? error.message : "Unknown error",
+      });
+    }
+  });
+
+  // Run session history endpoints
+  app.get("/api/run-sessions", async (req, res) => {
+    try {
+      const sessions = await storage.getRunSessions();
+      res.json(sessions);
+    } catch (error) {
+      console.error("Error fetching run sessions:", error);
+      res.status(500).json({
+        error: "Failed to fetch run sessions",
+        message: error instanceof Error ? error.message : "Unknown error",
+      });
+    }
+  });
+
+  app.get("/api/run-sessions/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id, 10);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "Invalid session ID" });
+      }
+      const session = await storage.getRunSession(id);
+      if (!session) {
+        return res.status(404).json({ error: "Session not found" });
+      }
+      res.json(session);
+    } catch (error) {
+      console.error("Error fetching run session:", error);
+      res.status(500).json({
+        error: "Failed to fetch run session",
+        message: error instanceof Error ? error.message : "Unknown error",
+      });
+    }
+  });
+
+  app.post("/api/run-sessions", async (req, res) => {
+    try {
+      const parsed = insertRunSessionSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({
+          error: "Invalid request body",
+          details: parsed.error.errors,
+        });
+      }
+      const session = await storage.createRunSession(parsed.data);
+      res.status(201).json(session);
+    } catch (error) {
+      console.error("Error creating run session:", error);
+      res.status(500).json({
+        error: "Failed to create run session",
+        message: error instanceof Error ? error.message : "Unknown error",
+      });
+    }
+  });
+
+  app.delete("/api/run-sessions/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id, 10);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "Invalid session ID" });
+      }
+      await storage.deleteRunSession(id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting run session:", error);
+      res.status(500).json({
+        error: "Failed to delete run session",
         message: error instanceof Error ? error.message : "Unknown error",
       });
     }
