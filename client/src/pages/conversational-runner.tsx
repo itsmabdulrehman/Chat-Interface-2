@@ -8,6 +8,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Separator } from "@/components/ui/separator";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { 
   Play, 
   ClipboardCheck, 
@@ -25,8 +26,54 @@ import {
 } from "lucide-react";
 import { Link } from "wouter";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { ModelSelector } from "@/components/model-selector";
 import { apiRequest } from "@/lib/queryClient";
+
+const PROVIDERS_AND_MODELS: Record<string, { name: string; models: string[] }> = {
+  cerebras: {
+    name: "Cerebras",
+    models: [
+      "llama-3.3-70b",
+      "llama-3.1-8b",
+      "llama-4-scout-17b-16e-instruct",
+    ],
+  },
+  openai: {
+    name: "OpenAI",
+    models: [
+      "gpt-4o",
+      "gpt-4o-mini",
+      "gpt-4-turbo",
+      "gpt-3.5-turbo",
+    ],
+  },
+  anthropic: {
+    name: "Anthropic",
+    models: [
+      "claude-sonnet-4-20250514",
+      "claude-3-5-sonnet-20241022",
+      "claude-3-5-haiku-20241022",
+      "claude-3-opus-20240229",
+    ],
+  },
+  google: {
+    name: "Google",
+    models: [
+      "gemini-2.0-flash-exp",
+      "gemini-1.5-pro",
+      "gemini-1.5-flash",
+      "gemini-1.5-flash-8b",
+    ],
+  },
+  meta: {
+    name: "Meta",
+    models: [
+      "llama-3.3-70b-instruct",
+      "llama-3.1-405b-instruct",
+      "llama-3.1-70b-instruct",
+      "llama-3.1-8b-instruct",
+    ],
+  },
+};
 
 interface TestStep {
   caseId: string;
@@ -390,15 +437,22 @@ export default function ConversationalRunnerPage() {
   const [testCases, setTestCases] = useState<Map<string, TestCase>>(new Map());
   const [expandedCases, setExpandedCases] = useState<Set<string>>(new Set());
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedModel, setSelectedModel] = useState<string>("qwen/qwen3-32b");
+  const [selectedProvider, setSelectedProvider] = useState<string>("cerebras");
+  const [selectedModel, setSelectedModel] = useState<string>("llama-3.3-70b");
   const [currentRunId, setCurrentRunId] = useState<string | null>(null);
+
+  const availableModels = PROVIDERS_AND_MODELS[selectedProvider]?.models || [];
+
+  const handleProviderChange = (provider: string) => {
+    setSelectedProvider(provider);
+    const firstModel = PROVIDERS_AND_MODELS[provider]?.models[0];
+    if (firstModel) {
+      setSelectedModel(firstModel);
+    }
+  };
 
   const testCasesQuery = useQuery<TestCasesResponse>({
     queryKey: ["/api/test-cases?sheet=MTX_TEST_CASES_V2"],
-  });
-
-  const modelsQuery = useQuery<{ data: { id: string }[] }>({
-    queryKey: ["/api/models"],
   });
 
   useEffect(() => {
@@ -472,6 +526,7 @@ export default function ConversationalRunnerPage() {
       const payload = {
         specific_ids: selectedIds,
         limit: selectedIds.length,
+        provider: selectedProvider,
         model: selectedModel,
       };
 
@@ -557,14 +612,39 @@ export default function ConversationalRunnerPage() {
         <Card className="shrink-0">
           <CardHeader className="pb-3 pt-4 px-4">
             <div className="flex flex-wrap gap-4 items-end">
-              <div className="w-80">
-                <ModelSelector
-                  models={modelsQuery.data?.data?.map(m => m.id) || []}
-                  selectedModel={selectedModel}
-                  onModelSelect={setSelectedModel}
-                  isLoading={modelsQuery.isLoading}
-                  error={modelsQuery.isError ? "Failed to load models" : null}
-                />
+              <div className="w-40">
+                <label className="text-sm text-muted-foreground mb-1.5 block">
+                  Provider
+                </label>
+                <Select value={selectedProvider} onValueChange={handleProviderChange}>
+                  <SelectTrigger data-testid="select-provider">
+                    <SelectValue placeholder="Select provider" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(PROVIDERS_AND_MODELS).map(([key, { name }]) => (
+                      <SelectItem key={key} value={key}>
+                        {name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="w-56">
+                <label className="text-sm text-muted-foreground mb-1.5 block">
+                  Model
+                </label>
+                <Select value={selectedModel} onValueChange={setSelectedModel}>
+                  <SelectTrigger data-testid="select-model">
+                    <SelectValue placeholder="Select model" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {availableModels.map((model) => (
+                      <SelectItem key={model} value={model}>
+                        {model}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               <div className="flex-1 min-w-[200px]">
                 <label className="text-sm text-muted-foreground mb-1.5 block">
