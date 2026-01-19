@@ -6,14 +6,12 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import NotFound from "@/pages/not-found";
 import ChatPage from "@/pages/chat";
-import BatchExecutorPage from "@/pages/batch-executor";
 import ConversationalRunnerPage from "@/pages/conversational-runner";
 
 function Router() {
   return (
     <Switch>
       <Route path="/" component={ChatPage} />
-      <Route path="/batch" component={BatchExecutorPage} />
       <Route path="/conversational" component={ConversationalRunnerPage} />
       <Route component={NotFound} />
     </Switch>

@@ -14,13 +14,13 @@ A React-based chat interface for interacting with Cerebras/OpenRouter AI models 
 - **Side Pane Inspector**: Expandable sections for Intent Analyzer and Runtime Prompt responses
 - **Theme Toggle**: Light/dark mode with localStorage persistence
 - **Responsive Design**: Side pane stacks on mobile devices
-- **Batch Executor**: Run multiple test cases and evaluate results (accessible via flask icon in header)
+- **Conversational Runner**: Run multi-turn conversation test cases with evaluation and history tracking
 
 ## Architecture
 
 ### Frontend (React + Vite)
 - `client/src/pages/chat.tsx` - Main chat page with all state management
-- `client/src/pages/batch-executor.tsx` - Batch test case execution and evaluation
+- `client/src/pages/conversational-runner.tsx` - Multi-turn conversation test runner
 - `client/src/components/` - Reusable UI components:
   - `model-selector.tsx` - Model dropdown selector
   - `chat-message.tsx` - Individual message rendering with tool responses
@@ -35,8 +35,8 @@ A React-based chat interface for interacting with Cerebras/OpenRouter AI models 
 - `server/routes.ts` - API endpoints:
   - `GET /api/models` - Returns static list of available models
   - `POST /api/webhook` - Proxies messages to n8n webhook
-  - `POST /api/batch-executor` - Runs test cases via batch executor webhook
-  - `POST /api/evaluator` - Evaluates test run results
+  - `POST /api/conversation-runner` - Runs multi-turn conversation test cases
+  - `POST /api/conversation-evaluator` - Evaluates conversation test results
 
 ### Shared
 - `shared/schema.ts` - TypeScript types and Zod schemas for ChatMessage, WebhookRequest, etc.
@@ -93,21 +93,9 @@ npm run dev
 ```
 Starts Express server on port 5000 with Vite dev server for frontend.
 
-## Batch Executor
-The Batch Executor page (`/batch`) allows running multiple test cases from a Google Sheet:
-- **Google Sheet**: https://docs.google.com/spreadsheets/d/1GXhMptDgVeen6gqn3rhulLa-0wSwXFVwwEBfNWoxxXU
-- **Sheet Name**: MTX_TEST_CASES (default for Batch Executor)
-- **Features**:
-  - Browse and select test cases from the sheet
-  - Run selected test cases via batch executor webhook
-  - Evaluate results with scoring and pass/fail status
-- **Webhooks**:
-  - Batch Executor: `https://n8n.dev01.modelmatrix.ai/webhook-test/6e888300-dc95-4d5c-a51a-f10d8afa2ece`
-  - Evaluator: `https://n8n.dev01.modelmatrix.ai/webhook/8bc54e6e-7340-4db7-826f-0fd6c8f0c1e0`
-
 ## Conversational Runner (Conversation Suite)
 The Conversational Runner page (`/conversational`) allows running multi-turn conversation test cases:
-- **Google Sheet**: Same as Batch Executor
+- **Google Sheet**: https://docs.google.com/spreadsheets/d/1GXhMptDgVeen6gqn3rhulLa-0wSwXFVwwEBfNWoxxXU
 - **Test Cases Sheet**: MTX_TEST_CASES_V2 (for multi-step conversations)
 - **Results Sheet**: MTX_TEST_RESULTS_V2
 - **Features**:
@@ -120,7 +108,7 @@ The Conversational Runner page (`/conversational`) allows running multi-turn con
   - Grade reason and score display
   - **Run Statistics**: Average score, pass rate, passed/failed step counts after evaluation
   - **Run History**: Save and view past test runs with model, provider, and performance data
-- **Webhooks** (separate from Batch Executor):
+- **Webhooks**:
   - Conversation Runner: `https://n8n.dev01.modelmatrix.ai/webhook/d4d656ad-164a-429f-a452-2076f3a88849`
   - Conversation Evaluator: `https://n8n.dev01.modelmatrix.ai/webhook/fbbdcbc4-c4b6-4bb6-a5f5-8bc8cf8e5a33`
 
